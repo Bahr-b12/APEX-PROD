@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#171716" />
+    <meta name="description" content="Drive a 3D desert circuit with your voice, keyboard, or touch." />
+    <title>Apex Drive | Voice-Controlled Simulator</title>
+    <link rel="icon" type="image/svg+xml" href="/apex.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="./" aria-label="Apex Drive home">
+          <img src="/apex.svg" alt="" width="37" height="37" />
+          <span>APEX<span class="brand-accent">DRIVE</span></span>
+        </a>
+        <div class="header-divider"></div>
+        <span class="header-label">Voice simulator</span>
+        <button id="reset" class="button button-quiet reset-button" type="button" title="Reset car (R)">
+          <i data-icon="reset"></i> <span>Reset car</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow"><span></span> FREE DRIVE</div>
+          <h1>Desert Run</h1>
+        </div>
+        <p class="track-label"><i data-icon="pin"></i> Canyon Circuit</p>
+      </div>
+
+      <div class="simulator-layout">
+        <section class="drive-section" aria-label="Driving simulator">
+          <div id="viewport" class="viewport">
+            <div id="scene" class="scene" role="img" aria-label="Live 3D view of the car and canyon circuit"></div>
+            <div class="viewport-shading"></div>
+            <div class="viewport-top">
+              <span class="view-badge"><span class="status-dot"></span> LIVE VIEW</span>
+              <div class="view-tools">
+                <button id="lane-assist" class="view-button lane-button" type="button" data-state="off" aria-pressed="false" aria-label="Lane assist" aria-describedby="lane-assist-state" title="Toggle lane assist (L)">
+                  <i data-icon="lane"></i><span>Lane assist <small id="lane-assist-state">Off</small></span>
+                </button>
+                <button id="camera" class="view-button" type="button" title="Change camera (C)"><i data-icon="camera"></i> <span id="camera-label">Chase</span></button>
+                <button id="fullscreen" class="view-button icon-button" type="button" aria-label="Enter fullscreen" title="Fullscreen"><i data-icon="expand"></i></button>
+              </div>
+            </div>
+            <p id="graphics-error" class="graphics-error" role="alert" hidden>3D rendering is unavailable. Enable WebGL in your browser and reload.</p>
+            <div class="viewport-bottom">
+              <div class="telemetry" aria-label="Car telemetry">
+                <div class="telemetry-main">
+                  <span id="speed" class="speed">000</span>
+                  <span class="speed-unit">KM/H</span>
+                  <div class="gear" title="Gear"><span>GEAR</span><strong id="gear">N</strong></div>
+                </div>
+                <div id="speed-bar" class="speed-bar" aria-hidden="true"></div>
+                <span id="surface" class="surface">ON TRACK</span>
+              </div>
+              <div class="map" aria-label="Track map">
+                <svg id="minimap" viewBox="0 0 120 100" aria-hidden="true"><path id="map-track"></path><circle id="map-car" r="4"></circle></svg>
+                <span>CIRCUIT MAP</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="keyboard" aria-label="Driving controls">
+            <div class="keyboard-title"><i data-icon="keyboard"></i> <span>CONTROLS</span></div>
+            <button class="control" data-hold="KeyW" type="button"><kbd>W</kbd> Throttle</button>
+            <button class="control" data-hold="KeyS" type="button"><kbd>S</kbd> Reverse</button>
+            <div class="steering-controls" role="group" aria-label="Steer">
+              <button class="control" data-hold="KeyA" type="button" aria-label="Steer left"><kbd>A</kbd></button>
+              <button class="control" data-hold="KeyD" type="button" aria-label="Steer right"><kbd>D</kbd></button>
+              <span>Steer</span>
+            </div>
+            <button class="control" data-hold="Space" type="button"><kbd>Space</kbd> Brake</button>
+          </div>
+        </section>
+
+        <aside class="console" aria-labelledby="voice-title">
+          <div class="console-heading">
+            <div class="console-icon"><i data-icon="wave"></i></div>
+            <div><h2 id="voice-title">Voice Control</h2><p id="voice-status" data-state="ready" role="status"><span></span> <span id="voice-state">Ready to listen</span></p></div>
+          </div>
+
+          <div class="microphone-control">
+            <button id="mic" class="mic-button" type="button" aria-pressed="false" aria-describedby="voice-hint"><i data-icon="mic"></i> <span id="mic-label">Start listening</span><kbd>V</kbd></button>
+            <p id="voice-hint">Speak successive commands. Say “stop listening” to turn off the mic.</p>
+          </div>
+
+          <div class="transcript" aria-live="polite" aria-atomic="true">
+            <div class="field-label"><i data-icon="message"></i> LAST COMMAND</div>
+            <p id="transcript">Speak or enter a command.</p>
+            <p id="command-result" hidden></p>
+          </div>
+
+          <form id="command-form" class="command-form">
+            <input id="command-input" aria-label="Driving command" placeholder="Type a command…" maxlength="160" autocomplete="off" />
+            <button type="submit" aria-label="Run command" title="Run command"><i data-icon="send"></i></button>
+          </form>
+
+          <div class="examples">
+            <h3 class="field-label">TRY A COMMAND</h3>
+            <div class="example-grid">
+              <button data-command="Accelerate" type="button"><i data-icon="gauge"></i> Accelerate</button>
+              <button data-command="Brake" type="button"><i data-icon="stop"></i> Brake</button>
+              <button data-command="Turn left" type="button"><i data-icon="left"></i> Turn left</button>
+              <button data-command="Turn right" type="button"><i data-icon="right"></i> Turn right</button>
+              <button data-command="Drive at 40" type="button"><i data-icon="gauge"></i> Drive at 40</button>
+              <button data-command="Hood camera" type="button"><i data-icon="camera"></i> Hood camera</button>
+            </div>
+          </div>
+
+          <div class="api-section">
+            <div class="api-mark"><i data-icon="network"></i></div>
+            <div><h3>OpenRouter</h3><p id="api-status">AI commands optional</p></div>
+            <button id="open-settings" class="button button-quiet" type="button">Add key</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <p>Developed by <a href="https://www.linkedin.com/in/abdallah-behairy" target="_blank" rel="noopener noreferrer">Abdallah Behairy</a></p>
+    </footer>
+
+    <dialog id="settings" aria-labelledby="settings-title">
+      <form id="settings-form">
+        <div class="dialog-heading"><h2 id="settings-title">OpenRouter</h2><button id="close-settings" class="button button-quiet icon-button" type="button" aria-label="Close settings"><i data-icon="close"></i></button></div>
+        <p><code>openrouter/free</code> interprets transcripts that the built-in commands don’t match. This tab holds your key until you reload or close it.</p>
+        <label for="api-key">API key</label>
+        <input id="api-key" type="password" placeholder="sk-or-v1-…" autocomplete="off" spellcheck="false" required />
+        <div class="dialog-actions">
+          <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">Get a key</a>
+          <button id="disconnect" class="button button-quiet" hidden type="button">Remove key</button>
+          <button class="button button-primary" type="submit">Use key</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
