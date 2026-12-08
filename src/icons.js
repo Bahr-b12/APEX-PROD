@@ -14,11 +14,18 @@ const icons = {
   left: '<path d="M9 4 4 9l5 5M4 9h9a6 6 0 0 1 6 6v5"/>',
   right: '<path d="m15 4 5 5-5 5m5-5h-9a6 6 0 0 0-6 6v5"/>',
   network: '<path d="M3 12h8m0 0 8-7m-8 7 8 7m-4-14h4v4m-4 10h4v-4"/>',
+  palette: '<path d="M12 21a9 9 0 1 1 9-9c0 2.2-1.8 3.4-3.6 3.4h-2.1a1.8 1.8 0 0 0-1.3 3.1 1.5 1.5 0 0 1-1 2.5Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+  wheel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5m-7.8 7 5.6-3.2m12 3.2-5.6-3.2"/>',
+  chip: '<rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M10 10h4v4h-4z"/>',
+  volume: '<path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+  mute: '<path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 6 6m0-6-6 6"/>',
+  horn: '<path d="M3 10v4h3l8 5V5L6 10H3Z"/><path d="M18 8.5c1 1 1.5 2.2 1.5 3.5s-.5 2.5-1.5 3.5"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
 };
 
-export function renderIcons() {
-  for (const element of document.querySelectorAll('[data-icon]')) {
+export function renderIcons(root = document) {
+  for (const element of root.querySelectorAll('[data-icon]')) {
     element.setAttribute('aria-hidden', 'true');
     element.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[element.dataset.icon]}</svg>`;
   }

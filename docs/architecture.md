@@ -28,6 +28,8 @@ flowchart LR
 | [`src/simulation.js`](../src/simulation.js) | Frame loop, throttle and braking, vehicle pose, camera modes, and telemetry callback |
 | [`src/track.js`](../src/track.js) and [`src/car.js`](../src/car.js) | Procedural terrain, track surface and centerline, vehicle geometry |
 | [`src/lane-assist.js`](../src/lane-assist.js) | Lane selection and look-ahead steering correction |
+| [`src/themes.js`](../src/themes.js) | Track theme presets: sky, fog, lighting, terrain, road, and scenery colors |
+| [`build.html`](../build.html), [`src/build.js`](../src/build.js), and [`src/build.css`](../src/build.css) | Hardware build guide: parts, wiring and power diagrams, pin map, and MQTT messages |
 
 ## Command lifecycle
 

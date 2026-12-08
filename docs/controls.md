@@ -12,6 +12,9 @@
 | Brake | **Space** | Hold **Brake** |
 | Lane Assist | **L** | Select **Lane assist** |
 | Change camera | **C** | Select the current camera name to cycle through **Chase**, **Hood**, and **Wide** |
+| Change track theme | **T** | Select the theme name to pick **Desert Run**, **Alpine Pass**, **Forest Rally**, **Neon Night**, or **Ember Ridge** |
+| Horn | **H** (hold) | Select **Horn** |
+| Sound on or off | **M** | Select the speaker icon |
 | Reset vehicle | **R** | Select **Reset car** |
 | Toggle microphone | **V** | Select **Start listening** or **Stop listening** |
 
@@ -32,6 +35,8 @@ Select **Start listening** in a browser with speech recognition, such as Chrome,
 | `Turn left` or `Turn right for two seconds` | Steer for one second by default, or for a bounded requested duration |
 | `Lane assist on` or `Lane assist off` | Toggle lane centering |
 | `Hood camera`, `Wide camera`, or `Change camera` | Select a camera or cycle views |
+| `Snow theme`, `Switch to night`, or `Change theme` | Change the track scenery or cycle to the next theme |
+| `Honk` or `Sound the horn` | Sound the horn |
 | `Reset car` | Return the car to the starting position |
 | `Stop listening` | Turn off the microphone |
 

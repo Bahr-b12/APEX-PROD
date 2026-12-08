@@ -111,13 +111,15 @@ function asphaltTexture() {
 }
 
 function scenery(scene) {
-  const rockColors = ['#a5573b', '#c38056', '#884532', '#b26a49', '#cb8960'];
-  const rockMaterial = new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true });
-  const rock = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1), rockMaterial, 460);
+  const rock = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), 460);
   const shrub = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), 370);
-  const stems = new THREE.InstancedMesh(new THREE.CapsuleGeometry(1, 1, 2, 7), new THREE.MeshStandardMaterial({ color: '#6d733a', roughness: 1, flatShading: true }), 160);
-  const post = new THREE.InstancedMesh(new THREE.BoxGeometry(.12, .78, .12), new THREE.MeshStandardMaterial({ color: '#d4c1a4' }), 96);
-  const reflector = new THREE.InstancedMesh(new THREE.BoxGeometry(.129, .21, .129), new THREE.MeshStandardMaterial({ color: '#762f27' }), 96);
+  const stems = new THREE.InstancedMesh(new THREE.CapsuleGeometry(1, 1, 2, 7), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), 160);
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(.5, .7, 1, 6), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), 240);
+  const crowns = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), 480);
+  const snowCaps = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7), new THREE.MeshStandardMaterial({ roughness: .9, flatShading: true }), 240);
+  const post = new THREE.InstancedMesh(new THREE.BoxGeometry(.12, .78, .12), new THREE.MeshStandardMaterial(), 96);
+  const reflector = new THREE.InstancedMesh(new THREE.BoxGeometry(.129, .21, .129), new THREE.MeshStandardMaterial(), 96);
+  for (const mesh of [rock, shrub, stems, trunks, crowns, snowCaps]) mesh.castShadow = true;
   const transform = new THREE.Object3D();
   const color = new THREE.Color();
   const random = seededRandom(202);
@@ -128,7 +130,7 @@ function scenery(scene) {
     transform.updateMatrix();
     mesh.setMatrixAt(i, transform.matrix);
   };
-  for (const [mesh, scale, colors] of [[rock, 1.1, rockColors], [shrub, .52, ['#55532e', '#6e622f', '#807342', '#695532']]]) {
+  for (const [mesh, scale] of [[rock, 1.1], [shrub, .52]]) {
     for (let i = 0; i < mesh.count; i++) {
       const point = track[Math.floor(random() * count)];
       const side = random() > .5 ? 1 : -1;
@@ -138,7 +140,6 @@ function scenery(scene) {
       const { height, distance } = surfaceAt(x, z);
       const size = distance > 7.1 ? (.12 + random() ** 2 * 1.28) * scale : 0;
       place(mesh, i, x, height + size * .18, z, size * 1.3, size * .7, size, .2, random() * 6.28);
-      mesh.setColorAt(i, color.set(colors[Math.floor(random() * colors.length)]));
     }
   }
   for (let i = 0; i < 40; i++) {
@@ -154,6 +155,21 @@ function scenery(scene) {
     place(stems, t + 2, x + .29, base + h * .34, z, .1, .20, .11, 0, 0, -Math.PI / 2);
     place(stems, t + 3, x - .25, base + h * .55, z, .095, .19 + h * .05, .10, 0, 0, .64);
   }
+  // Conifers for the snow and forest themes: a trunk, two stacked crowns, and a snow cap on the top crown.
+  const treeRandom = seededRandom(733);
+  for (let i = 0; i < trunks.count; i++) {
+    const point = track[Math.floor(treeRandom() * count)];
+    const offset = (9.5 + treeRandom() ** 1.5 * 60) * (treeRandom() > .5 ? 1 : -1);
+    const x = point.x + point.rx * offset;
+    const z = point.z + point.rz * offset;
+    const { height, distance } = surfaceAt(x, z);
+    const h = distance > 8.5 ? 4.2 + treeRandom() * 4.8 : 0;
+    const w = h * (.27 + treeRandom() * .07);
+    place(trunks, i, x, height + h * .12, z, w * .32, h * .3, w * .32);
+    place(crowns, i * 2, x, height + h * .48, z, w * 1.15, h * .58, w * 1.15, 0, treeRandom() * 6.28);
+    place(crowns, i * 2 + 1, x, height + h * .78, z, w * .8, h * .44, w * .8, 0, treeRandom() * 6.28);
+    place(snowCaps, i, x, height + h * .9, z, w * .45, h * .22, w * .45);
+  }
   for (let i = 0; i < post.count; i++) {
     const point = track[Math.floor(i / 2 * count / (post.count / 2))];
     const offset = (HALF_ROAD + .72) * (i % 2 ? 1 : -1);
@@ -163,7 +179,30 @@ function scenery(scene) {
     place(post, i, x, base + .39, z, 1, 1, 1);
     place(reflector, i, x, base + .63, z, 1, 1, 1);
   }
-  scene.add(rock, shrub, stems, post, reflector);
+  scene.add(rock, shrub, stems, trunks, crowns, snowCaps, post, reflector);
+
+  const paint = (mesh, colors, seed) => {
+    mesh.visible = Boolean(colors);
+    if (!colors) return;
+    const pick = seededRandom(seed);
+    for (let i = 0; i < mesh.count; i++) mesh.setColorAt(i, color.set(colors[Math.floor(pick() * colors.length)]).multiplyScalar(.92 + pick() * .16));
+    mesh.instanceColor.needsUpdate = true;
+  };
+  return (theme) => {
+    paint(rock, theme.rocks, 11);
+    paint(shrub, theme.shrubs, 12);
+    stems.visible = Boolean(theme.cacti);
+    if (theme.cacti) stems.material.color.set(theme.cacti);
+    paint(crowns, theme.trees?.foliage, 13);
+    trunks.visible = Boolean(theme.trees);
+    if (theme.trees) trunks.material.color.set(theme.trees.trunk);
+    snowCaps.visible = Boolean(theme.trees?.snow);
+    if (theme.trees?.snow) snowCaps.material.color.set(theme.trees.snow);
+    post.material.color.set(theme.post);
+    reflector.material.color.set(theme.reflector[0]);
+    reflector.material.emissive.set(theme.reflector[0]);
+    reflector.material.emissiveIntensity = theme.reflector[1];
+  };
 }
 
 export function buildTrack(scene) {
@@ -171,33 +210,62 @@ export function buildTrack(scene) {
   ground.rotateX(-Math.PI / 2);
   ground.translate(-40, 0, -125);
   const positions = ground.attributes.position;
-  const colors = [];
-  const color = new THREE.Color();
-  const random = seededRandom(431);
-  const sand = new THREE.Color('#b8754f');
-  const ridge = new THREE.Color('#93533f');
+  const shape = [];
   for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i);
     const z = positions.getZ(i);
     const { height, distance } = surfaceAt(x, z);
     positions.setY(i, height - (distance <= HALF_ROAD + 3 ? .15 : .07));
-    const strata = .08 * Math.sin(height * 1.18 + x * .07) + .09 * Math.sin(z * .19 + x * .12);
-    color.copy(sand).lerp(ridge, THREE.MathUtils.clamp(height * .018 + strata + random() * .11, 0, .88));
-    color.multiplyScalar(.91 + random() * .18);
-    colors.push(color.r, color.g, color.b);
+    shape.push({ x, z, height, distance });
   }
-  ground.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  const colors = new THREE.Float32BufferAttribute(new Float32Array(positions.count * 3), 3);
+  ground.setAttribute('color', colors);
   ground.computeVertexNormals();
   const groundMesh = new THREE.Mesh(ground, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }));
   groundMesh.receiveShadow = true;
   scene.add(groundMesh);
+
   const road = new THREE.MeshStandardMaterial({ map: asphaltTexture(), roughness: .96 });
-  const shoulder = new THREE.MeshStandardMaterial({ color: '#786457', roughness: .96 });
-  const white = new THREE.MeshStandardMaterial({ color: '#f0e4cc', roughness: .86 });
-  const yellow = new THREE.MeshStandardMaterial({ color: '#edb558', roughness: .87 });
+  const shoulder = new THREE.MeshStandardMaterial({ roughness: .96 });
+  const white = new THREE.MeshStandardMaterial({ roughness: .86 });
+  const yellow = new THREE.MeshStandardMaterial({ roughness: .87 });
   scene.add(stripe(-6.3, 6.3, -.04, shoulder), stripe(-HALF_ROAD, HALF_ROAD, .015, road));
   scene.add(stripe(-5.44, -5.31, .032, white), stripe(5.31, 5.44, .032, white));
   const dashes = Array.from({ length: 100 }, (_, i) => [i * 7 + 1, i * 7 + 4]);
   scene.add(stripe(-.073, .073, .032, yellow, dashes));
-  scenery(scene);
+  const paintScenery = scenery(scene);
+
+  const color = new THREE.Color();
+  const low = new THREE.Color();
+  const high = new THREE.Color();
+  const lava = new THREE.Color();
+  const line = (material, [hex, glow]) => {
+    material.color.set(hex);
+    material.emissive.set(glow ? hex : '#000000');
+    material.emissiveIntensity = glow;
+  };
+  return function setTheme(theme) {
+    low.set(theme.ground.low);
+    high.set(theme.ground.high);
+    if (theme.ground.lava) lava.set(theme.ground.lava);
+    const random = seededRandom(431);
+    for (let i = 0; i < shape.length; i++) {
+      const { x, z, height, distance } = shape[i];
+      const strata = .08 * Math.sin(height * 1.18 + x * .07) + .09 * Math.sin(z * .19 + x * .12);
+      color.copy(low).lerp(high, THREE.MathUtils.clamp(height * .018 + strata + random() * .11, 0, .88));
+      color.multiplyScalar(.91 + random() * .18);
+      if (theme.ground.lava && distance > 11) {
+        // Glowing seams of lava in the low ground, away from the road.
+        const seam = Math.abs(Math.sin(x * .09 + Math.sin(z * .05) * 2.4) + Math.sin(z * .07 - x * .03));
+        if (seam < .16 && height < 5) color.copy(lava).multiplyScalar(1.1 - seam * 2);
+      }
+      colors.setXYZ(i, color.r, color.g, color.b);
+    }
+    colors.needsUpdate = true;
+    road.color.set(theme.road);
+    shoulder.color.set(theme.shoulder);
+    line(white, theme.edge);
+    line(yellow, theme.center);
+    paintScenery(theme);
+  };
 }
