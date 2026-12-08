@@ -3,6 +3,8 @@ import { renderIcons } from './icons.js';
 import { createSimulator, MAX_SPEED } from './simulation.js';
 import { parseLocal, interpretCommand } from './commands.js';
 import { track } from './track.js';
+import { THEMES, themeById } from './themes.js';
+import { createEngineSound } from './engine-sound.js';
 
 const $ = (id) => document.getElementById(id);
 renderIcons();
@@ -40,9 +42,10 @@ function updateTelemetry({ kmh, gear: currentGear, offTrack, laneAssist = 'off',
 }
 
 updateTelemetry({ kmh: 0, gear: 'N', offTrack: false, x: track[0].x, z: track[0].z });
+const sound = createEngineSound();
 let simulator;
 try {
-  simulator = createSimulator($('scene'), updateTelemetry);
+  simulator = createSimulator($('scene'), updateTelemetry, (state) => sound.update(state));
   const canvas = $('scene').querySelector('canvas');
   canvas.addEventListener('webglcontextlost', () => { $('graphics-error').hidden = false; });
   canvas.addEventListener('webglcontextrestored', () => { $('graphics-error').hidden = true; });
@@ -51,6 +54,81 @@ try {
   laneButton.disabled = true;
   console.error('Could not start the simulator', error);
 }
+
+const viewport = $('viewport');
+const themeButton = $('theme');
+const themeMenu = $('theme-menu');
+for (const { id, name, circuit, swatch } of THEMES) {
+  const option = document.createElement('button');
+  option.type = 'button';
+  option.dataset.theme = id;
+  option.setAttribute('aria-pressed', 'false');
+  option.innerHTML = `<span class="theme-swatch" style="--a:${swatch[0]};--b:${swatch[1]}"></span><span><strong>${name}</strong><small>${circuit}</small></span><i data-icon="check"></i>`;
+  option.addEventListener('click', () => {
+    closeThemeMenu();
+    void runCommand(`${name} theme`);
+  });
+  themeMenu.append(option);
+}
+renderIcons(themeMenu);
+
+function showTheme(theme) {
+  $('theme-title').textContent = theme.name;
+  $('circuit-name').textContent = theme.circuit;
+  $('theme-label').textContent = theme.name;
+  viewport.style.background = theme.viewport;
+  for (const option of themeMenu.children) option.setAttribute('aria-pressed', String(option.dataset.theme === theme.id));
+  try { localStorage.setItem('apex-theme', theme.id); } catch { /* Storage can be unavailable in private windows. */ }
+}
+
+function closeThemeMenu() {
+  themeMenu.hidden = true;
+  themeButton.setAttribute('aria-expanded', 'false');
+}
+themeButton.addEventListener('click', () => {
+  themeMenu.hidden = !themeMenu.hidden;
+  themeButton.setAttribute('aria-expanded', String(!themeMenu.hidden));
+  if (!themeMenu.hidden) themeMenu.querySelector('[aria-pressed="true"]')?.focus();
+});
+document.addEventListener('pointerdown', (event) => {
+  if (!themeMenu.hidden && !event.target.closest('.theme-picker')) closeThemeMenu();
+});
+themeMenu.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    closeThemeMenu();
+    themeButton.focus();
+  }
+});
+
+let savedTheme = null;
+try { savedTheme = localStorage.getItem('apex-theme'); } catch { /* Ignore unavailable storage. */ }
+if (simulator) showTheme(simulator.setTheme(themeById(savedTheme).id));
+else themeButton.disabled = true;
+
+// Sound: starts on the first key press or click (browsers block audio before that).
+const soundButton = $('sound');
+function showSound() {
+  soundButton.setAttribute('aria-pressed', String(sound.enabled));
+  soundButton.setAttribute('aria-label', sound.enabled ? 'Mute sound' : 'Turn sound on');
+  soundButton.title = `${sound.enabled ? 'Mute' : 'Unmute'} sound (M)`;
+  soundButton.innerHTML = `<i data-icon="${sound.enabled ? 'volume' : 'mute'}"></i>`;
+  renderIcons(soundButton);
+}
+function toggleSound() {
+  sound.setEnabled(!sound.enabled);
+  try { localStorage.setItem('apex-sound', sound.enabled ? 'on' : 'off'); } catch { /* Ignore unavailable storage. */ }
+  showSound();
+}
+function playCommandSound({ action }) {
+  if (action === 'horn') sound.honk();
+  if (action === 'reset') sound.whoosh();
+  if (action === 'lane-on' || action === 'theme') sound.chime(true);
+  if (action === 'lane-off') sound.chime(false);
+}
+try { if (localStorage.getItem('apex-sound') === 'off') sound.setEnabled(false); } catch { /* Ignore unavailable storage. */ }
+showSound();
+soundButton.addEventListener('click', toggleSound);
+for (const name of ['keydown', 'pointerdown']) window.addEventListener(name, () => sound.unlock(), { capture: true });
 
 const mic = $('mic');
 const settings = $('settings');
@@ -153,6 +231,8 @@ async function runCommand(value, { fromSpeech = false } = {}) {
   }
   const result = simulator.apply(command);
   if (command.action === 'reset') clearDrivingInputs();
+  if (command.action === 'theme') showTheme(simulator.theme);
+  playCommandSound(command);
   $('camera-label').textContent = simulator.camera;
   showResult(`${result} · ${source}`);
 }
@@ -275,7 +355,6 @@ function cycleCamera() {
   if (simulator) $('camera-label').textContent = simulator.setCamera();
 }
 $('camera').addEventListener('click', cycleCamera);
-const viewport = $('viewport');
 const fullscreen = $('fullscreen');
 fullscreen.hidden = !document.fullscreenEnabled;
 fullscreen.addEventListener('click', async () => {
@@ -326,11 +405,18 @@ window.addEventListener('keydown', (event) => {
     if (event.code === 'KeyC') cycleCamera();
     if (event.code === 'KeyL') toggleLaneAssist();
     if (event.code === 'KeyR') void runCommand('Reset car');
+    if (event.code === 'KeyT') void runCommand('Next theme');
+    if (event.code === 'KeyM') toggleSound();
+    if (event.code === 'KeyH') sound.hornOn();
   }
 });
-window.addEventListener('keyup', (event) => release(event.code));
+window.addEventListener('keyup', (event) => {
+  release(event.code);
+  if (event.code === 'KeyH') sound.hornOff();
+});
 window.addEventListener('blur', clearDrivingInputs);
 document.addEventListener('visibilitychange', () => {
+  sound.pause(document.hidden);
   if (document.hidden) {
     clearDrivingInputs();
     stopListening();

@@ -134,5 +134,5 @@ export function buildCar(scene) {
   shadow.position.y = -.015;
   car.add(shadow);
   scene.add(car);
-  return { car, wheels, redLight };
+  return { car, wheels, redLight, whiteLight };
 }

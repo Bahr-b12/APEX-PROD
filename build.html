@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#171716" />
+    <meta name="description" content="How to build the physical APEX car: components, wiring, power, and how each simulator feature works on real hardware." />
+    <title>Build the Car | Apex Drive</title>
+    <link rel="icon" type="image/svg+xml" href="/apex.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="./" aria-label="Apex Drive home">
+          <img src="/apex.svg" alt="" width="37" height="37" />
+          <span>APEX<span class="brand-accent">DRIVE</span></span>
+        </a>
+        <div class="header-divider"></div>
+        <nav class="site-nav" aria-label="Pages">
+          <a href="./"><i data-icon="wheel"></i> Simulator</a>
+          <a href="./build.html" aria-current="page"><i data-icon="chip"></i> Build the car</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="workspace guide">
+      <section class="guide-hero">
+        <div class="hero-text">
+          <div class="eyebrow"><span></span> HARDWARE BUILD GUIDE</div>
+          <h1>Build the car</h1>
+          <p class="lead">Turn the simulator into a real 1:10-scale IoT car. The dashboard stays the same; only the device behind it changes.</p>
+          <ul class="stats" aria-label="Build at a glance">
+            <li><strong>14</strong> parts</li>
+            <li><strong>Wi-Fi</strong> MQTT</li>
+            <li><strong>~35 min</strong> per charge</li>
+          </ul>
+        </div>
+        <figure id="finished-photo" class="finished-photo">
+          <img alt="A 1:10 radio-controlled car chassis, the starting point for the APEX car" referrerpolicy="no-referrer" onerror="this.closest('figure').hidden = true" />
+          <figcaption>Starting point: a 1:10 RC chassis. Add <code>public/photos/apex-car.jpg</code> to show your build. <a target="_blank" rel="noopener noreferrer">Photo credit</a></figcaption>
+        </figure>
+      </section>
+
+      <div class="tabs" role="tablist" aria-label="Build guide sections">
+        <button role="tab" id="tab-overview" aria-controls="overview" aria-selected="true" type="button"><span>1</span> Overview</button>
+        <button role="tab" id="tab-parts" aria-controls="parts" aria-selected="false" tabindex="-1" type="button"><span>2</span> Parts</button>
+        <button role="tab" id="tab-wiring" aria-controls="wiring-section" aria-selected="false" tabindex="-1" type="button"><span>3</span> Wiring</button>
+        <button role="tab" id="tab-power" aria-controls="power-section" aria-selected="false" tabindex="-1" type="button"><span>4</span> Power</button>
+        <button role="tab" id="tab-steps" aria-controls="steps" aria-selected="false" tabindex="-1" type="button"><span>5</span> Build &amp; test</button>
+      </div>
+
+      <section id="overview" class="tab-panel" role="tabpanel" aria-labelledby="tab-overview">
+        <header class="panel-heading"><h2>What each simulator feature becomes</h2><p>Every feature you can try in the simulator, and the hardware behind it.</p></header>
+        <div class="feature-grid">
+          <article><h3>Throttle &amp; reverse</h3><p>Motor driver powers the motor; the encoder holds the speed you asked for.</p><small>Motor · BTS7960 · encoder</small></article>
+          <article><h3>Brake</h3><p>The driver shorts the motor to stop hard, and the tail lights brighten.</p><small>BTS7960 · LEDs</small></article>
+          <article><h3>Steering</h3><p>A servo turns the front wheels ±18°, the same angle as the simulator.</p><small>Servo</small></article>
+          <article><h3>Speed &amp; gear</h3><p>Encoder pulses give the speed, shown at scale (×10).</p><small>Encoder</small></article>
+          <article><h3>On / off track</h3><p>IR sensors spot the white edge line and limit the speed.</p><small>IR line sensor</small></article>
+          <article><h3>Lane Assist</h3><p>The Pi finds the lane in the camera image; the ESP32 steers.</p><small>Camera · Pi · servo</small></article>
+          <article><h3>Circuit map</h3><p>Distance plus heading gives the car’s position.</p><small>Encoder · IMU</small></article>
+          <article><h3>Voice &amp; commands</h3><p>Stay on the laptop and travel to the car over Wi-Fi.</p><small>Laptop · MQTT</small></article>
+          <article><h3>Hood camera</h3><p>Live video from the car. Chase and Wide stay 3D views.</p><small>Pi Camera</small></article>
+        </div>
+        <details class="more">
+          <summary>How the dashboard talks to the car</summary>
+          <figure class="diagram">
+            <svg id="system" viewBox="0 0 1200 420" role="img" aria-label="Commands flow from the dashboard through the MQTT broker to the car; telemetry and video flow back"></svg>
+          </figure>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Topic</th><th scope="col">Direction</th><th scope="col">Carries</th></tr></thead>
+              <tbody>
+                <tr><td><code>apex/car/command</code></td><td>Dashboard → car</td><td><code>commandId</code>, <code>action</code>, <code>parameters</code></td></tr>
+                <tr><td><code>apex/car/ack</code></td><td>Car → dashboard</td><td><code>commandId</code>, <code>status</code>, <code>reason</code></td></tr>
+                <tr><td><code>apex/car/telemetry</code></td><td>Car → dashboard, 15 Hz</td><td>Speed, gear, track status, Lane Assist, position, battery</td></tr>
+                <tr><td><code>apex/car/heartbeat</code></td><td>Dashboard → car, 4 Hz</td><td>If it stops for 500 ms, the car brakes</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <section id="parts" class="tab-panel" role="tabpanel" aria-labelledby="tab-parts" hidden>
+        <header class="panel-heading"><h2>Parts</h2><p>Open a part to see its specs and power, or trace its wires.</p></header>
+        <div id="part-cards" class="part-grid"></div>
+        <p class="fine-print">Photos: Wikimedia Commons, free licences (credit on each photo). “Similar” means a close relative of the listed model. You also need a 1:10 RC chassis with front steering, wires, an XT60 plug, and a LiPo balance charger.</p>
+      </section>
+
+      <section id="wiring-section" class="tab-panel" role="tabpanel" aria-labelledby="tab-wiring" hidden>
+        <header class="panel-heading"><h2>Wiring</h2><p>Select a part to highlight only its wires.</p></header>
+        <div class="wiring-layout">
+          <figure class="diagram">
+            <svg id="wiring" viewBox="0 0 1096 712" role="img" aria-label="Wiring between the ESP32-S3 and every part on the car"></svg>
+            <ul id="wire-legend" class="legend" aria-label="Wire types"></ul>
+          </figure>
+          <aside id="part-detail" class="part-detail" aria-live="polite"></aside>
+        </div>
+        <details class="more">
+          <summary>Full ESP32 pin table</summary>
+          <div class="table-wrap">
+            <table class="pin-table">
+              <thead><tr><th scope="col">ESP32 pin</th><th scope="col">Part</th><th scope="col">Part pin</th><th scope="col">Type</th><th scope="col">Signal</th></tr></thead>
+              <tbody id="pin-rows"></tbody>
+            </table>
+          </div>
+          <p class="fine-print">These pins avoid the ESP32-S3 strapping, USB, and PSRAM pins. Enable the Pi’s UART in <code>raspi-config</code>; both boards use 3.3 V logic.</p>
+        </details>
+      </section>
+
+      <section id="power-section" class="tab-panel" role="tabpanel" aria-labelledby="tab-power" hidden>
+        <header class="panel-heading"><h2>Power</h2><p>One battery, three separate rails, so motor and servo surges can’t reset the computers. All grounds join at one point.</p></header>
+        <figure class="diagram">
+          <svg id="power" viewBox="0 0 1060 460" role="img" aria-label="Power distribution from the battery to every part"></svg>
+        </figure>
+        <ul class="rail-list">
+          <li><strong>11.1 V battery</strong><span>Motor · up to 10 A (fused)</span></li>
+          <li><strong>5 V buck</strong><span>Pi, ESP32, LEDs · ~1.5 A</span></li>
+          <li><strong>6 V UBEC</strong><span>Servo · peaks 2.5 A</span></li>
+          <li><strong>3.3 V</strong><span>Sensors · ~60 mA</span></li>
+        </ul>
+      </section>
+
+      <section id="steps" class="tab-panel" role="tabpanel" aria-labelledby="tab-steps" hidden>
+        <header class="panel-heading"><h2>Build &amp; test</h2><p>Test each step before the next. Keep the wheels off the ground until the last one.</p></header>
+        <ol class="steps">
+          <li><h3>Chassis</h3><p>Fit the motor and the steering servo. Centre the servo before fitting its arm.</p></li>
+          <li><h3>Power</h3><p>Wire battery, fuse, and switch. Set the buck to 5.1 V <em>before</em> connecting anything.</p></li>
+          <li><h3>Boards</h3><p>Mount the ESP32 and Pi on standoffs. Join all grounds at one point.</p></li>
+          <li><h3>Drive &amp; steer</h3><p>Connect driver, motor, and servo. Test forward, reverse, brake, and steering slowly.</p></li>
+          <li><h3>Sensors &amp; lights</h3><p>Connect encoder, IMU, IR sensors, and LEDs. Tune each IR sensor over the tape.</p></li>
+          <li><h3>Software &amp; drive</h3><p>Set up the broker, camera stream, and lane script on the Pi. Connect the dashboard and say “drive at twenty”.</p></li>
+        </ol>
+        <details class="more">
+          <summary>Acceptance checklist</summary>
+          <ul class="checklist">
+            <li>“Drive at forty” is acknowledged, then the speed rises to 40.</li>
+            <li>“Brake” stops the car and brightens the tail lights.</li>
+            <li>“Turn left for two seconds” turns, then recentres.</li>
+            <li>Crossing the white line shows OFF TRACK.</li>
+            <li>Lane Assist shows Standby, Steering, and Override like the simulator.</li>
+            <li>Closing the dashboard stops the car within half a second.</li>
+          </ul>
+        </details>
+        <details class="more">
+          <summary>Building the track</summary>
+          <p class="fine-print">Use a dark floor or mat 1.1–1.2 m wide (the simulator’s road at 1:10), 25 mm white tape on both edges, and yellow dashed tape down the middle. On screen 200 km/h equals 20 km/h on the floor.</p>
+        </details>
+        <p class="safety"><strong>LiPo safety:</strong> charge with a balance charger in a LiPo bag, and unplug the battery when not driving. The car stops itself below 10.5 V.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Developed by <a href="https://www.linkedin.com/in/abdallah-behairy" target="_blank" rel="noopener noreferrer">Abdallah Behairy</a></p>
+    </footer>
+    <script type="module" src="/src/build.js"></script>
+  </body>
+</html>

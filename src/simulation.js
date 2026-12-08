@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildCar } from './car.js';
 import { buildTrack, HALF_ROAD, surfaceAt, track } from './track.js';
 import { laneSteering } from './lane-assist.js';
+import { nextTheme, themeById } from './themes.js';
 
 export const MAX_SPEED = 200;
 const OFF_TRACK_SPEED = 53;
@@ -14,7 +15,16 @@ function buildSky(scene) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(700, 24, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
-    uniforms: { sun: { value: new THREE.Vector3(-.37, .22, -1).normalize() } },
+    uniforms: {
+      sun: { value: new THREE.Vector3(-.37, .22, -1).normalize() },
+      horizon: { value: new THREE.Color() },
+      middle: { value: new THREE.Color() },
+      zenith: { value: new THREE.Color() },
+      glow: { value: new THREE.Color() },
+      cloudTint: { value: new THREE.Color() },
+      disc: { value: new THREE.Color() },
+      stars: { value: 0 },
+    },
     vertexShader: `
       varying vec3 direction;
       void main() {
@@ -24,7 +34,8 @@ function buildSky(scene) {
     `,
     fragmentShader: `
       varying vec3 direction;
-      uniform vec3 sun;
+      uniform vec3 sun, horizon, middle, zenith, glow, cloudTint, disc;
+      uniform float stars;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
         vec2 a = floor(p), f = fract(p);
@@ -35,19 +46,18 @@ function buildSky(scene) {
         vec3 d = normalize(direction);
         float h = max(0.0, d.y);
         float angle = acos(clamp(dot(d, sun), -1.0, 1.0));
-        vec3 horizon = vec3(0.92, 0.65, 0.49);
-        vec3 middle = vec3(0.71, 0.43, 0.40);
-        vec3 zenith = vec3(0.31, 0.30, 0.40);
         vec3 color = mix(horizon, middle, smoothstep(0.0, 0.34, h));
         color = mix(color, zenith, smoothstep(0.25, 0.84, h));
-        color += vec3(0.18, 0.10, 0.025) * exp(-angle * 5.7);
+        color += glow * exp(-angle * 5.7);
         vec2 cloud = vec2(atan(d.x, -d.z) * 3.9 + 12.0, h * 32.0 + 2.0);
         float n = noise(cloud) * 0.65 + noise(cloud * 2.1) * 0.24 + noise(cloud * 4.2) * 0.11;
         float band = smoothstep(.045, .11, h) * (1.0 - smoothstep(.49, .72, h));
         float mist = smoothstep(.54, .81, n) * band;
-        color = mix(color, vec3(.61, .38, .39), mist * 0.49);
-        color += vec3(.08, .035, .008) * smoothstep(.63, .88, n) * band;
-        color = mix(color, vec3(1.0, .87, .66), 1.0 - smoothstep(.035, .037, angle));
+        color = mix(color, cloudTint, mist * 0.49);
+        color += glow * 0.45 * smoothstep(.63, .88, n) * band;
+        vec2 cell = floor(vec2(atan(d.x, -d.z), asin(d.y)) * 260.0);
+        color += vec3(.85, .9, 1.0) * stars * step(.9965, hash(cell)) * smoothstep(.06, .3, h) * (0.55 + 0.45 * hash(cell + 7.0));
+        color = mix(color, disc, 1.0 - smoothstep(.035, .037, angle));
         gl_FragColor = vec4(color, 1.0);
       }
     `,
@@ -57,7 +67,7 @@ function buildSky(scene) {
   return sky;
 }
 
-export function createSimulator(container, onTelemetry) {
+export function createSimulator(container, onTelemetry, onDrive) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
   renderer.shadowMap.enabled = true;
@@ -70,8 +80,9 @@ export function createSimulator(container, onTelemetry) {
   scene.fog = new THREE.FogExp2('#c78b79', .006);
   const camera = new THREE.PerspectiveCamera(53, 1, .08, 940);
   const sky = buildSky(scene);
-  scene.add(new THREE.HemisphereLight('#f5d9cb', '#9e664b', 1.9));
-  const sun = new THREE.DirectionalLight('#ffcca1', 2.35);
+  const hemisphere = new THREE.HemisphereLight();
+  scene.add(hemisphere);
+  const sun = new THREE.DirectionalLight();
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   const shadow = sun.shadow.camera;
@@ -81,8 +92,34 @@ export function createSimulator(container, onTelemetry) {
   sun.shadow.bias = -.00025;
   const sunOffset = new THREE.Vector3(-21, 18, -47);
   scene.add(sun, sun.target);
-  buildTrack(scene);
-  const { car, wheels, redLight } = buildCar(scene);
+  const setTrackTheme = buildTrack(scene);
+  const { car, wheels, redLight, whiteLight } = buildCar(scene);
+  // Headlight beam, used by the darker themes.
+  const headlight = new THREE.SpotLight('#ffe2b8', 0, 70, .5, .55, 1.2);
+  headlight.position.set(0, .7, -2.1);
+  headlight.target.position.set(0, -.6, -16);
+  car.add(headlight, headlight.target);
+  let theme;
+
+  function setTheme(id) {
+    theme = themeById(id);
+    const uniforms = sky.material.uniforms;
+    for (const key of ['horizon', 'middle', 'zenith', 'glow', 'disc']) uniforms[key].value.set(theme.sky[key]);
+    uniforms.cloudTint.value.set(theme.sky.cloud);
+    uniforms.stars.value = theme.sky.stars;
+    scene.fog.color.set(theme.fog[0]);
+    scene.fog.density = theme.fog[1];
+    hemisphere.color.set(theme.hemisphere[0]);
+    hemisphere.groundColor.set(theme.hemisphere[1]);
+    hemisphere.intensity = theme.hemisphere[2];
+    sun.color.set(theme.sun[0]);
+    sun.intensity = theme.sun[1];
+    renderer.toneMappingExposure = theme.exposure;
+    headlight.intensity = theme.headlights * 260;
+    whiteLight.emissiveIntensity = .6 + theme.headlights * 2.4;
+    setTrackTheme(theme);
+    return theme;
+  }
 
   const position = new THREE.Vector3();
   const forward = new THREE.Vector3();
@@ -205,6 +242,7 @@ export function createSimulator(container, onTelemetry) {
       sun.target.position.copy(position);
       sun.position.copy(position).add(sunOffset);
       updateCamera(dt);
+      onDrive?.({ kmh: Math.abs(speed) * 3.6, throttle: !braking && Math.abs(desired) > Math.abs(speed) + .3, braking: braking && Math.abs(speed) > .5, offTrack: surface.distance > HALF_ROAD });
       if (time - lastTelemetry > 65) {
         const kmh = Math.round(Math.abs(speed) * 3.6);
         const laneAssist = !laneAssistEnabled ? 'off' : manualSteering ? 'override' : assistance ? 'active' : 'standby';
@@ -257,6 +295,8 @@ export function createSimulator(container, onTelemetry) {
         return command.action === 'left' ? 'Steering left' : 'Steering right';
       case 'camera': return `${setCamera(command.view)} camera`;
       case 'reset': reset(); return 'Car reset to the start';
+      case 'horn': return 'Horn';
+      case 'theme': return `${setTheme(command.theme ?? nextTheme(theme.id)).name} theme`;
       case 'lane-on':
       case 'lane-off':
         laneAssistEnabled = command.action === 'lane-on';
@@ -265,11 +305,12 @@ export function createSimulator(container, onTelemetry) {
     }
   }
 
+  setTheme();
   reset();
   resize();
   new ResizeObserver(resize).observe(container);
   renderer.domElement.addEventListener('webglcontextlost', (event) => { event.preventDefault(); paused = true; });
   renderer.domElement.addEventListener('webglcontextrestored', () => { paused = false; snapCamera = true; });
   renderer.setAnimationLoop(frame);
-  return { keys, reset, setCamera, apply, get camera() { return CAMERAS[cameraIndex]; }, get laneAssistEnabled() { return laneAssistEnabled; } };
+  return { keys, reset, setCamera, setTheme, apply, get camera() { return CAMERAS[cameraIndex]; }, get theme() { return theme; }, get laneAssistEnabled() { return laneAssistEnabled; } };
 }

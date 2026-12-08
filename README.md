@@ -13,6 +13,9 @@ APEX Drive runs the vehicle, the canyon circuit, and the control dashboard in yo
 - **Continuous voice control.** Start the mic once, then say successive commands such as “drive at forty” and “brake.” You can also type the same commands.
 - **Lane Assist.** Toggle lane centering from the dashboard or by voice. Manual steering takes priority, and you control throttle and braking.
 - **Vehicle behavior and feedback.** Watch live speed, gear, track position, and assist status. Switch between chase, hood, and wide cameras.
+- **Track themes.** Switch the scenery between Desert Run, Alpine Pass, Forest Rally, Neon Night, and Ember Ridge from the theme menu, with **T**, or by saying “snow theme.” The road and physics stay the same.
+- **Sound effects.** A synthesized engine follows speed and gear changes, with tyre squeal when braking, road rumble that gets rougher off track, a horn (**H** or “honk”), and chimes for Lane Assist and themes. Press **M** to mute.
+- **Hardware build guide.** The **Build the car** page lists every part of the physical car, its role, the wiring and power diagrams, and how each simulator feature works on hardware.
 - **Optional OpenRouter interpretation.** Common commands work without an API key. OpenRouter’s free router can classify unfamiliar phrasing when you add a key.
 
 ## Quick start
@@ -38,7 +41,7 @@ Open the URL Vite prints, usually `http://127.0.0.1:5173/`. On Windows PowerShel
 2. Say **“Lane assist on,”** then **“Drive at forty.”** Watch the speed rise and Lane Assist change from **Standby** to **Steering**.
 3. Say **“Brake”** and watch the speed return to zero. Say **“Stop listening”** to turn off the mic.
 
-Use **W / S** for throttle and reverse, **A / D** to steer, **Space** to brake, **L** for Lane Assist, **C** to change camera, and **R** to reset. The simulation caps forward speed at **200 km/h on track** and **53 km/h off track**.
+Use **W / S** for throttle and reverse, **A / D** to steer, **Space** to brake, **L** for Lane Assist, **C** to change camera, **T** to change the track theme, and **R** to reset. The simulation caps forward speed at **200 km/h on track** and **53 km/h off track**.
 
 ### Enable OpenRouter
 

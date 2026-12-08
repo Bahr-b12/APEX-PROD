@@ -19,7 +19,10 @@
           <span>APEX<span class="brand-accent">DRIVE</span></span>
         </a>
         <div class="header-divider"></div>
-        <span class="header-label">Voice simulator</span>
+        <nav class="site-nav" aria-label="Pages">
+          <a href="./" aria-current="page"><i data-icon="wheel"></i> Simulator</a>
+          <a href="./build.html"><i data-icon="chip"></i> Build the car</a>
+        </nav>
         <button id="reset" class="button button-quiet reset-button" type="button" title="Reset car (R)">
           <i data-icon="reset"></i> <span>Reset car</span>
         </button>
@@ -30,9 +33,9 @@
       <div class="page-heading">
         <div>
           <div class="eyebrow"><span></span> FREE DRIVE</div>
-          <h1>Desert Run</h1>
+          <h1 id="theme-title">Desert Run</h1>
         </div>
-        <p class="track-label"><i data-icon="pin"></i> Canyon Circuit</p>
+        <p class="track-label"><i data-icon="pin"></i> <span id="circuit-name">Canyon Circuit</span></p>
       </div>
 
       <div class="simulator-layout">
@@ -46,7 +49,12 @@
                 <button id="lane-assist" class="view-button lane-button" type="button" data-state="off" aria-pressed="false" aria-label="Lane assist" aria-describedby="lane-assist-state" title="Toggle lane assist (L)">
                   <i data-icon="lane"></i><span>Lane assist <small id="lane-assist-state">Off</small></span>
                 </button>
+                <div class="theme-picker">
+                  <button id="theme" class="view-button" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu" title="Track theme (T)"><i data-icon="palette"></i> <span id="theme-label">Desert Run</span></button>
+                  <div id="theme-menu" class="theme-menu" role="group" aria-label="Track theme" hidden></div>
+                </div>
                 <button id="camera" class="view-button" type="button" title="Change camera (C)"><i data-icon="camera"></i> <span id="camera-label">Chase</span></button>
+                <button id="sound" class="view-button icon-button" type="button" aria-pressed="true" aria-label="Mute sound" title="Mute sound (M)"><i data-icon="volume"></i></button>
                 <button id="fullscreen" class="view-button icon-button" type="button" aria-label="Enter fullscreen" title="Fullscreen"><i data-icon="expand"></i></button>
               </div>
             </div>
@@ -112,6 +120,8 @@
               <button data-command="Turn right" type="button"><i data-icon="right"></i> Turn right</button>
               <button data-command="Drive at 40" type="button"><i data-icon="gauge"></i> Drive at 40</button>
               <button data-command="Hood camera" type="button"><i data-icon="camera"></i> Hood camera</button>
+              <button data-command="Honk the horn" type="button"><i data-icon="horn"></i> Horn</button>
+              <button data-command="Next theme" type="button"><i data-icon="palette"></i> Next theme</button>
             </div>
           </div>
 
