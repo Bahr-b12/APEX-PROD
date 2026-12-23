@@ -142,6 +142,7 @@ export function createSimulator(container, onTelemetry, onDrive) {
   let paused = false;
   let laneAssistEnabled = false;
   let laneSide = null;
+  let live = null; // { speed, steer, yawRate } from the real car; replaces the simulated physics while set.
 
   function reset() {
     position.set(start.x + start.rx * .85, start.y + .055, start.z + start.rz * .85);
@@ -205,21 +206,21 @@ export function createSimulator(container, onTelemetry, onDrive) {
       const road = surfaceAt(position.x, position.z);
       const wasOffTrack = road.distance > HALF_ROAD;
       const forwardLimit = (wasOffTrack ? OFF_TRACK_SPEED : MAX_SPEED) / 3.6;
-      const target = onGas ? forwardLimit : onReverse ? -11 : clamp(voiceSpeed ?? 0, -11, forwardLimit);
+      const target = live ? live.speed : onGas ? forwardLimit : onReverse ? -11 : clamp(voiceSpeed ?? 0, -11, forwardLimit);
       const braking = onBrake || brakeTime > 0;
       const desired = braking ? 0 : target;
-      const acceleration = braking ? 20 : desired * speed < 0 ? 11 : desired === 0 ? 2.3 : desired > speed ? 5.2 : 7.6;
+      const acceleration = live ? 40 : braking ? 20 : desired * speed < 0 ? 11 : desired === 0 ? 2.3 : desired > speed ? 5.2 : 7.6;
       speed += clamp(desired - speed, -acceleration * dt, acceleration * dt);
       brakeTime = Math.max(0, brakeTime - dt);
       const manualSteering = left || rightKey || steerTime > 0;
-      const assistance = laneAssistEnabled && !manualSteering ? laneSteering(position, yaw, speed, road, laneSide) : null;
+      const assistance = !live && laneAssistEnabled && !manualSteering ? laneSteering(position, yaw, speed, road, laneSide) : null;
       if (manualSteering || wasOffTrack || speed < 0) laneSide = null;
       if (assistance) laneSide = assistance.side;
-      const requestedSteering = left || rightKey ? Number(left) - Number(rightKey) : steerTime > 0 ? voiceSteering : 0;
+      const requestedSteering = live ? live.steer : left || rightKey ? Number(left) - Number(rightKey) : steerTime > 0 ? voiceSteering : 0;
       steering = THREE.MathUtils.damp(steering, assistance?.steering ?? requestedSteering, 9.5, dt);
       steerTime = Math.max(0, steerTime - dt);
       const maxYawRate = assistance?.maxYawRate ?? Math.min(Math.abs(speed) * .074, 1.17);
-      yaw += steering * Math.sign(speed) * maxYawRate * dt;
+      yaw += live ? live.yawRate * dt : steering * Math.sign(speed) * maxYawRate * dt;
       forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
       right.set(Math.cos(yaw), 0, -Math.sin(yaw));
       position.addScaledVector(forward, speed * dt);
@@ -312,5 +313,5 @@ export function createSimulator(container, onTelemetry, onDrive) {
   renderer.domElement.addEventListener('webglcontextlost', (event) => { event.preventDefault(); paused = true; });
   renderer.domElement.addEventListener('webglcontextrestored', () => { paused = false; snapCamera = true; });
   renderer.setAnimationLoop(frame);
-  return { keys, reset, setCamera, setTheme, apply, get camera() { return CAMERAS[cameraIndex]; }, get theme() { return theme; }, get laneAssistEnabled() { return laneAssistEnabled; } };
+  return { keys, reset, setLive(state) { live = state; }, setCamera, setTheme, apply, get camera() { return CAMERAS[cameraIndex]; }, get theme() { return theme; }, get laneAssistEnabled() { return laneAssistEnabled; } };
 }

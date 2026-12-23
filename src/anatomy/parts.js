@@ -1,0 +1,165 @@
+// What every part of the real car is, what it does, and how it is wired.
+// "Measured" facts come from tests on this car on 23 December 2026. Specs are typical figures for the part.
+
+/** status: 'on' = working in the car today, 'idle' = connected, but the car program does not use it yet. */
+export const parts = [
+  {
+    id: 'esp', name: 'ESP8266 Wi-Fi board', job: 'Connects the car to the internet', status: 'on',
+    what: 'The car’s radio. It joins your Wi-Fi, signs in to Supabase as the car, and passes every command from the app to the Arduino.',
+    how: 'The app’s commands arrive over an encrypted connection. Every 0.1 seconds the board turns the latest one into a short text line and sends it down the yellow wire. If no command arrives for 0.6 seconds, it tells the Arduino to stop.',
+    yours: ['Reached “Ready to drive” about 28 seconds after starting', 'Only sees 2.4 GHz Wi-Fi, never 5 GHz', 'Powered by its own USB cable, not by the car’s batteries'],
+    specs: [['Chip', 'ESP8266EX, 4 MB memory'], ['Works at', '3.3 V'], ['Pins used', 'D5, D6 and G'], ['Program', 'apex_car_wifi']],
+    care: 'Its pins are made for 3.3 V. Never connect one straight to a 5 V Arduino pin.',
+    view: [.35, .35, 1],
+  },
+  {
+    id: 'uno', name: 'Arduino Uno', job: 'Runs the motors, 100 times a second', status: 'on',
+    what: 'The car’s reflexes. It reads each command from the Wi-Fi board, works out how hard each side should push, and tells the motor shield.',
+    how: 'Power changes in small steps, so full power takes a quarter of a second instead of a jolt. It checks every line for errors and ignores damaged ones. If the lines stop for 0.4 seconds, it brakes without being told.',
+    yours: ['Sits underneath the blue motor shield', 'Listens on A5 and answers on A2', 'The car program fills 28% of its memory'],
+    specs: [['Chip', 'ATmega328P at 16 MHz'], ['Memory', '32 KB program, 2 KB working'], ['Works at', '5 V'], ['Program', 'apex_car_arduino']],
+    care: 'Unplug the ESP wires before you change which pins the program uses.',
+    view: [.75, .7, -.9],
+  },
+  {
+    id: 'shield', name: 'L293D motor shield', job: 'Turns small signals into motor power', status: 'on',
+    what: 'The muscle between the Arduino and the motors. An Arduino pin is far too weak to turn a motor, so the shield switches battery power on its behalf.',
+    how: 'Two L293D chips hold four “H-bridges”, one for each motor. An H-bridge can swap which way current flows, which makes the motor go forward or backward. Switching the power on and off very quickly sets the speed. The middle chip, a 74HC595, lets three Arduino pins set all eight direction signals.',
+    yours: ['M1 back left, M2 front left, M3 back right, M4 front right', 'All four turned forward in the wheel test, so nothing is reversed', 'The green light means it has power'],
+    specs: [['Motor chips', '2 × L293D'], ['Current', 'about 0.6 A for each motor'], ['Speed pins', '11, 3, 6 and 5'], ['Direction pins', '4, 7, 8 and 12']],
+    care: 'The chips get warm when a wheel is held still. If one smells hot, switch the battery off.',
+    view: [-.6, 1, -.55],
+  },
+  {
+    id: 'motors', name: 'Four gear motors', job: 'Turn the wheels', status: 'on',
+    what: 'One yellow motor for each wheel. The silver can spins fast but weakly, and the gears inside the yellow box trade that speed for the strength to move the car.',
+    how: 'Current through the coils makes a magnetic field that pushes against magnets in the can, so the shaft turns. Swap the two wires and it turns the other way. Join them together and the motor resists turning, which is how the car brakes.',
+    yours: ['Each has its own pair of wires to the shield', 'The two on a side always get the same power', 'Very low power only makes this kind of motor hum, so the program never sends less than about a third'],
+    specs: [['Type', 'TT gear motor'], ['Gears', '1:48 is typical'], ['Works at', '3 to 6 V'], ['Top speed', 'about 200 turns a minute at 6 V']],
+    care: 'Don’t hold a wheel while it is powered. A stalled motor takes the most current.',
+    view: [1, .3, -.4],
+  },
+  {
+    id: 'wheels', name: 'Wheels', job: 'Steer by turning at different speeds', status: 'on',
+    what: 'Four fixed wheels. None of them swivels, so the car steers like a tank.',
+    how: 'To turn right, the left wheels turn faster than the right ones. With no throttle, the sides turn in opposite directions and the car spins on the spot. The tyres have to slide a little to do this, so the car turns more easily on a smooth floor than on carpet.',
+    yours: ['Yellow rims with black rubber tyres', 'If the car drifts, use Straight-line trim in the app’s car settings'],
+    specs: [['Size', '65 mm across is typical'], ['One turn', 'about 20 cm of travel'], ['Fit', 'Pushed onto the motor’s flat-sided shaft']],
+    care: 'Hair and thread wrap around the shafts. Check them if a wheel sounds rough.',
+    view: [1, .25, .35],
+  },
+  {
+    id: 'breadboard', name: 'Breadboard and resistors', job: 'Protects the Wi-Fi board from 5 volts', status: 'on',
+    what: 'The Arduino answers at 5 V, but the Wi-Fi board’s pins are made for 3.3 V. Three resistors bring the signal down to a safe level.',
+    how: 'The signal passes through one 1 kΩ resistor, and two more lead from there to ground. The Wi-Fi board listens at the point between them, where only two thirds of the voltage is left: 5 V × 2 ÷ 3 = 3.3 V. This is called a voltage divider.',
+    yours: ['Orange wire: 5 V signal in, from A2', 'Yellow wire: 3.3 V signal out, to D5', 'Black and grey wires: ground'],
+    specs: [['Resistors', '3 × 1 kΩ (brown, black, red)'], ['In', '5 V'], ['Out', '3.3 V'], ['Rows used', '1, 5, 10 and 15']],
+    care: 'If a resistor leg slips out, the app says “Arduino isn’t answering”. Check here first.',
+    view: [-.9, 1, -.25],
+  },
+  {
+    id: 'battery', name: 'Two 18650 batteries', job: 'Power the motors', status: 'on',
+    what: 'Two rechargeable lithium cells. They feed the motor shield, and through its PWR jumper they can power the Arduino too.',
+    how: 'Holders like this normally join the cells end to end, so their voltages add up: 3.7 V + 3.7 V = 7.4 V, or 8.4 V when full. The motor chips use up some of that, which leaves the motors a comfortable amount.',
+    yours: ['Red wire goes through the switch to +M', 'Black wire goes straight to GND', 'The voltage hasn’t been measured yet'],
+    specs: [['Each cell', '3.7 V, 4.2 V when full'], ['Together', '7.4 V, 8.4 V when full'], ['Stop using at', 'about 3 V per cell']],
+    care: 'Never let the two ends touch metal, and never use a cell with torn wrapping. Charge them only in a lithium charger.',
+    view: [.4, .9, 1],
+  },
+  {
+    id: 'switch', name: 'Power switch', job: 'Cuts the battery', status: 'on',
+    what: 'A rocker switch in the red battery wire. It is the quickest sure way to stop the motors.',
+    how: 'Pressing I closes the gap in the wire, so current can flow. Pressing O opens it again. The Arduino and the Wi-Fi board may stay on if they are plugged in by USB, but the motors have nothing to run on.',
+    yours: ['On the left side of the battery holder', 'Keep it off while you change any wiring'],
+    specs: [['I', 'On'], ['O', 'Off'], ['Switches', 'The red battery wire']],
+    care: 'Switch off before you lift the car or touch a wheel.',
+    view: [-.9, .8, .7],
+  },
+  {
+    id: 'ultrasonic', name: 'Distance sensor', job: 'Measures how far away things are', status: 'idle',
+    what: 'Works like a bat. One silver can sends out a click too high to hear, and the other listens for the echo.',
+    how: 'Sound travels about 34 cm in a thousandth of a second. The sensor times the trip there and back, and half of that is the distance. An echo after 1.2 milliseconds means something is 20 cm away.',
+    yours: ['Mounted on the servo, so it can look left and right', 'Wired to the Arduino, but the car program doesn’t read it yet'],
+    specs: [['Model', 'HC-SR04'], ['Range', 'about 2 cm to 4 m'], ['Sees', 'a cone of about 15° each side'], ['Works at', '5 V']],
+    care: 'Soft or slanted things, such as cushions, can swallow the echo.',
+    view: [-.45, .3, -1],
+    demo: 'sensors',
+  },
+  {
+    id: 'ir', name: 'Two obstacle sensors', job: 'Notice things close to the front corners', status: 'idle',
+    what: 'Each one shines invisible infrared light forward and watches for it bouncing back.',
+    how: 'The clear bulb sends the light and the black bulb receives it. When enough light returns, the board’s second red light comes on and its signal wire changes. The blue block has a screw that sets how close things must be.',
+    yours: ['One on each side of the distance sensor', 'Their red lights are on, so they have power', 'The car program doesn’t read them yet'],
+    specs: [['Model', 'HW-201'], ['Range', 'about 2 to 30 cm, adjustable'], ['Answers', 'yes or no, not a distance'], ['Works at', '3.3 to 5 V']],
+    care: 'Black objects reflect little infrared, and bright sunlight can confuse the sensor.',
+    view: [.75, .45, -1],
+    demo: 'sensors',
+  },
+  {
+    id: 'servo', name: 'Servo motor', job: 'Turns the sensors to look around', status: 'idle',
+    what: 'A small motor that moves to an exact angle and holds it. It can point the sensors without turning the car.',
+    how: 'The Arduino sends a pulse 50 times a second. The length of the pulse is the message: about 1.5 milliseconds means the middle, and shorter or longer means one side or the other. A sensor inside checks that it got there.',
+    yours: ['Plugged into SER1 on the shield, which is pin 10', 'It doesn’t steer the wheels', 'The car program doesn’t move it yet'],
+    specs: [['Size', '9 g class'], ['Turns', 'about 180°'], ['Works at', '5 V'], ['Wires', 'Brown ground, red 5 V, orange signal']],
+    care: 'Don’t twist it by hand. The gears inside are plastic.',
+    view: [.8, .55, -.8],
+    demo: 'sensors',
+  },
+  {
+    id: 'chassis', name: 'Chassis', job: 'Holds everything together', status: 'on',
+    what: 'Two black acrylic plates joined by metal posts. The motors sit between them, and the electronics sit on top.',
+    how: 'Keeping the heavy motors low makes the car hard to tip over. The slots in the plates let the motor wires pass through and give you places to bolt on more parts.',
+    yours: ['The breadboard rests on the left side plate', 'The right side plate is free, with room for a small power bank'],
+    specs: [['Material', 'Acrylic'], ['Plates', '2'], ['Drive', 'All four wheels']],
+    care: 'Acrylic cracks if you overtighten it. Stop turning when the bolt is snug.',
+    view: [.8, .55, -.8],
+  },
+];
+export const partById = Object.fromEntries(parts.map((part) => [part.id, part]));
+
+// ---------- Wires ----------
+export const groups = {
+  link: { name: 'Control', note: 'How the two boards talk: commands one way, answers the other.' },
+  motors: { name: 'Motors', note: 'Two wires for each motor. Swapping a pair makes that wheel turn the other way.' },
+  power: { name: 'Battery', note: 'From the batteries, through the switch, to the motor shield.' },
+  sensors: { name: 'Sensors', note: 'Connected and powered, but the car program doesn’t read them yet.' },
+  servo: { name: 'Servo', note: 'One plug with three wires, in the SER1 socket.' },
+};
+const RED = 0xd6262b, BLACK = 0x17171a, YELLOW = 0xf6cf12, ORANGE = 0xf0741c, GREY = 0x8d8f94, WHITE = 0xecece8, BLUE = 0x2536b8, TEAL = 0x109a86, BROWN = 0x6d4227;
+const SENSOR_PIN = 'A0, A1, A3 or A4';
+// `flow` is the direction signals or current travel: 1 = a to b, -1 = b to a, 0 = steady.
+export const wires = [
+  { id: 'd6', group: 'link', a: 'espD6', b: 'a5', color: YELLOW, from: 'ESP D6', to: 'Uno A5', carries: 'Commands', parts: ['esp', 'uno', 'shield'], flow: 1, lift: 2.6 },
+  { id: 'a2', group: 'link', a: 'a2', b: 'col1', color: ORANGE, from: 'Uno A2', to: 'Resistors, row 1', carries: 'Answers at 5 V', parts: ['uno', 'shield', 'breadboard'], flow: 1, lift: 2.2 },
+  { id: 'd5', group: 'link', a: 'col5', b: 'espD5', color: YELLOW, from: 'Resistors, row 5', to: 'ESP D5', carries: 'Answers at 3.3 V', parts: ['breadboard', 'esp'], flow: 1, lift: 1.8, push: [-1.2, 1] },
+  { id: 'gnd1', group: 'link', a: 'espG', b: 'col15a', color: BLACK, from: 'ESP G', to: 'Resistors, row 15', carries: 'Ground', parts: ['esp', 'breadboard'], flow: 0, lift: 2.3 },
+  { id: 'gnd2', group: 'link', a: 'col15b', b: 'extG', color: GREY, from: 'Resistors, row 15', to: 'Shield GND', carries: 'Ground', parts: ['breadboard', 'shield'], flow: 0, lift: 1.7, bare: 'b' },
+
+  { id: 'm1a', group: 'motors', a: 'm1a', b: 'M1p', color: RED, from: 'M1', to: 'Back left motor', carries: 'Motor power', parts: ['shield', 'motors'], motor: 'M1', flow: 1, lift: -1.1, bare: 'ab', push: [0, -1] },
+  { id: 'm1b', group: 'motors', a: 'm1b', b: 'M1n', color: BLUE, from: 'M1', to: 'Back left motor', carries: 'Motor power', parts: ['shield', 'motors'], motor: 'M1', flow: -1, lift: -.8, bare: 'ab', push: [0, -1] },
+  { id: 'm2a', group: 'motors', a: 'm2a', b: 'M2p', color: BLACK, from: 'M2', to: 'Front left motor', carries: 'Motor power', parts: ['shield', 'motors'], motor: 'M2', flow: 1, lift: 0, bare: 'ab' },
+  { id: 'm2b', group: 'motors', a: 'm2b', b: 'M2n', color: TEAL, from: 'M2', to: 'Front left motor', carries: 'Motor power', parts: ['shield', 'motors'], motor: 'M2', flow: -1, lift: .3, bare: 'ab' },
+  { id: 'm3a', group: 'motors', a: 'm3a', b: 'M3p', color: RED, from: 'M3', to: 'Back right motor', carries: 'Motor power', parts: ['shield', 'motors'], motor: 'M3', flow: 1, lift: .4, bare: 'ab' },
+  { id: 'm3b', group: 'motors', a: 'm3b', b: 'M3n', color: BLUE, from: 'M3', to: 'Back right motor', carries: 'Motor power', parts: ['shield', 'motors'], motor: 'M3', flow: -1, lift: .7, bare: 'ab' },
+  { id: 'm4a', group: 'motors', a: 'm4a', b: 'M4p', color: TEAL, from: 'M4', to: 'Front right motor', carries: 'Motor power', parts: ['shield', 'motors'], motor: 'M4', flow: 1, lift: .9, bare: 'ab', push: [2.6, 1] },
+  { id: 'm4b', group: 'motors', a: 'm4b', b: 'M4n', color: BLACK, from: 'M4', to: 'Front right motor', carries: 'Motor power', parts: ['shield', 'motors'], motor: 'M4', flow: -1, lift: .6, bare: 'ab', push: [2.4, 1] },
+
+  { id: 'bat1', group: 'power', a: 'batP', b: 'swIn', color: RED, from: 'Battery +', to: 'Switch', carries: '7.4 V', parts: ['battery', 'switch'], flow: 1, lift: .1, bare: 'ab' },
+  { id: 'bat2', group: 'power', a: 'swOut', b: 'extM', color: RED, from: 'Switch', to: 'Shield +M', carries: '7.4 V', parts: ['switch', 'shield'], flow: 1, lift: .5, bare: 'ab', push: [-.7, 0] },
+  { id: 'bat3', group: 'power', a: 'extG', b: 'batN', color: BLACK, from: 'Shield GND', to: 'Battery −', carries: 'Return path', parts: ['shield', 'battery'], flow: 1, lift: .4, bare: 'ab', push: [-1, 0] },
+
+  { id: 'srV', group: 'sensors', a: 'v0', b: 'srV', color: RED, from: 'Shield +5', to: 'Distance sensor Vcc', carries: '5 V', parts: ['shield', 'ultrasonic'], flow: 0, lift: 1.6, push: [-1, 0] },
+  { id: 'srT', group: 'sensors', a: 'a0', b: 'srT', color: GREY, from: SENSOR_PIN, to: 'Distance sensor Trig', carries: 'Start signal', parts: ['shield', 'ultrasonic'], flow: 1, lift: 1.3, push: [-1.4, 0], unsure: true },
+  { id: 'srE', group: 'sensors', a: 'srE', b: 'a1', color: WHITE, from: 'Distance sensor Echo', to: SENSOR_PIN, carries: 'Echo time', parts: ['shield', 'ultrasonic'], flow: 1, lift: 1.5, push: [-1.2, 0], unsure: true },
+  { id: 'srG', group: 'sensors', a: 'g0', b: 'srG', color: BLACK, from: 'Shield GND', to: 'Distance sensor Gnd', carries: 'Ground', parts: ['shield', 'ultrasonic'], flow: 0, lift: 1.8, push: [-.7, 0] },
+  { id: 'irLo', group: 'sensors', a: 'irLo', b: 'a3', color: ORANGE, from: 'Left sensor OUT', to: SENSOR_PIN, carries: 'Obstacle: yes or no', parts: ['shield', 'ir'], flow: 1, lift: 1.7, push: [-1.6, 0], unsure: true },
+  { id: 'irLg', group: 'sensors', a: 'g1', b: 'irLg', color: BLACK, from: 'Shield GND', to: 'Left sensor GND', carries: 'Ground', parts: ['shield', 'ir'], flow: 0, lift: 1.9, push: [-1, 0] },
+  { id: 'irLv', group: 'sensors', a: 'v1', b: 'irLv', color: RED, from: 'Shield +5', to: 'Left sensor VCC', carries: '5 V', parts: ['shield', 'ir'], flow: 0, lift: 2.2, push: [-1.2, 0] },
+  { id: 'irRo', group: 'sensors', a: 'irRo', b: 'a4', color: WHITE, from: 'Right sensor OUT', to: SENSOR_PIN, carries: 'Obstacle: yes or no', parts: ['shield', 'ir'], flow: 1, lift: 3, push: [3.2, 0], unsure: true },
+  { id: 'irRg', group: 'sensors', a: 'g3', b: 'irRg', color: BLACK, from: 'Shield GND', to: 'Right sensor GND', carries: 'Ground', parts: ['shield', 'ir'], flow: 0, lift: 1.9, push: [4, 0] },
+  { id: 'irRv', group: 'sensors', a: 'v2', b: 'irRv', color: RED, from: 'Shield +5', to: 'Right sensor VCC', carries: '5 V', parts: ['shield', 'ir'], flow: 0, lift: 2.5, push: [3.6, 0] },
+
+  { id: 'svS', group: 'servo', a: 'serS', b: 'servoS', color: ORANGE, from: 'SER1 (pin 10)', to: 'Servo signal', carries: 'Angle', parts: ['shield', 'servo'], flow: 1, lift: .5, bare: 'b', push: [1, 0], thick: .06 },
+  { id: 'sv5', group: 'servo', a: 'ser5', b: 'servo5', color: RED, from: 'SER1 +', to: 'Servo +', carries: '5 V', parts: ['shield', 'servo'], flow: 0, lift: .5, bare: 'b', push: [1.1, 0], thick: .06 },
+  { id: 'svG', group: 'servo', a: 'serG', b: 'servoG', color: BROWN, from: 'SER1 −', to: 'Servo −', carries: 'Ground', parts: ['shield', 'servo'], flow: 0, lift: .5, bare: 'b', push: [1.2, 0], thick: .06 },
+];

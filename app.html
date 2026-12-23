@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#171716" />
+    <meta name="description" content="Drive the real APEX car from your phone." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="APEX" />
+    <title>APEX Drive</title>
+    <link rel="icon" type="image/svg+xml" href="/apex.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  </head>
+  <body>
+    <div id="scene" aria-hidden="true"></div>
+
+    <main id="cockpit" class="cockpit" hidden>
+      <header class="topbar">
+        <button id="car-button" class="car-button" type="button" aria-haspopup="dialog">
+          <span id="car-name" class="car-name">Practice</span>
+          <span id="car-state" class="car-state" role="status" data-tone="idle">Connecting</span>
+        </button>
+        <div class="tools">
+          <button id="camera" class="tool" type="button" aria-label="Change camera"><i data-icon="camera"></i></button>
+          <button id="talk" class="tool" type="button" aria-label="Voice and typed commands" aria-expanded="false" aria-controls="command-bar"><i data-icon="mic"></i></button>
+          <button id="open-settings" class="tool" type="button" aria-label="Car settings"><i data-icon="sliders"></i></button>
+        </div>
+      </header>
+
+      <form id="command-bar" class="command-bar" hidden>
+        <button id="listen" class="listen" type="button" aria-pressed="false"><i data-icon="mic"></i><span class="sr-only">Listen</span></button>
+        <input id="command-input" aria-label="Command" placeholder="Drive at 40, turn left, stop" maxlength="160" autocomplete="off" autocapitalize="none" enterkeyhint="go" />
+        <button class="send" type="submit" aria-label="Send command"><i data-icon="send"></i></button>
+        <p id="command-result" role="status"></p>
+      </form>
+
+      <div class="readout">
+        <p class="big"><span id="big-value">0</span><small id="big-unit">% power</small></p>
+        <dl>
+          <div><dt>Delay</dt><dd id="ping">–</dd></div>
+          <div><dt>Car Wi-Fi</dt><dd id="signal">–</dd></div>
+          <div id="battery-row" hidden><dt>Battery</dt><dd id="battery">–</dd></div>
+        </dl>
+      </div>
+
+      <section class="deck" aria-label="Driving controls">
+        <button id="stop" class="stop" type="button"><span>Stop</span></button>
+        <div id="steer" class="pad pad-x" role="group" aria-label="Steering. Drag left or right."><i data-icon="left"></i><span class="thumb"></span><i data-icon="right"></i></div>
+        <div id="throttle" class="pad pad-y" role="group" aria-label="Throttle. Drag up for forward, down for reverse."><span class="pad-word">Go</span><span class="thumb"></span><span class="pad-word">Reverse</span></div>
+        <button id="horn" class="horn" type="button"><i data-icon="horn"></i><span class="sr-only">Horn</span></button>
+      </section>
+    </main>
+
+    <section id="gate" class="gate" hidden>
+      <div class="gate-body">
+        <p class="wordmark"><img src="/apex.svg" alt="" width="34" height="34" />APEX<span>DRIVE</span></p>
+
+        <form id="login" class="stack" hidden>
+          <h1 id="login-title">Sign in to drive</h1>
+          <label>Email<input id="email" type="email" autocomplete="username" inputmode="email" required /></label>
+          <label>Password<input id="password" type="password" autocomplete="current-password" minlength="8" required /></label>
+          <button id="login-submit" class="primary" type="submit">Sign in</button>
+          <button id="login-switch" class="plain" type="button">Create an account</button>
+          <button id="practice" class="plain" type="button">Practice without a car</button>
+        </form>
+
+        <form id="pair" class="stack" hidden>
+          <h1>Add your car</h1>
+          <p>Name it, and you get a private file that lets its Wi-Fi board connect.</p>
+          <label>Car name<input id="pair-name" value="APEX" maxlength="40" autocomplete="off" required /></label>
+          <button id="pair-submit" class="primary" type="submit">Add car</button>
+          <button id="pair-practice" class="plain" type="button">Practice without a car</button>
+          <button id="pair-signout" class="plain" type="button">Sign out</button>
+        </form>
+
+        <div id="key" class="stack" hidden>
+          <h1>Load the car’s file</h1>
+          <ol>
+            <li>Copy the text below into <code>firmware/apex_car_wifi/secrets.h</code>.</li>
+            <li>Fill in your Wi-Fi name and password.</li>
+            <li>Upload <code>apex_car_wifi</code> to the ESP board.</li>
+          </ol>
+          <pre id="secrets" tabindex="0"></pre>
+          <button id="copy-key" class="primary" type="button">Copy file</button>
+          <p class="note">This is shown once. If you lose it, make a new one in car settings.</p>
+          <button id="key-done" class="plain" type="button">Go to the car</button>
+        </div>
+
+        <p id="gate-message" class="message" role="alert"></p>
+      </div>
+    </section>
+
+    <dialog id="settings" class="sheet" aria-labelledby="settings-title">
+      <div class="sheet-head"><h2 id="settings-title">Car settings</h2><button id="close-settings" class="tool" type="button" aria-label="Close"><i data-icon="close"></i></button></div>
+      <div id="car-settings" class="stack">
+        <label id="car-pick-label">Car<select id="car-pick"></select></label>
+        <label>Name<input id="set-name" maxlength="40" autocomplete="off" /></label>
+        <label>Power limit <output id="power-out"></output><input id="set-power" type="range" min="20" max="100" step="5" /></label>
+        <label>Straight-line trim <output id="trim-out"></output><input id="set-trim" type="range" min="-30" max="30" step="1" /></label>
+        <p class="note">If the car drifts left, move trim right.</p>
+        <button id="rekey" class="secondary" type="button">Make a new car file</button>
+        <button id="add-car" class="secondary" type="button">Add another car</button>
+        <button id="remove-car" class="secondary danger" type="button">Remove this car</button>
+      </div>
+      <div class="stack">
+        <label>Scenery<select id="set-theme"></select></label>
+        <p id="install-hint" class="note">On iPhone, open this page in Safari, tap Share, then Add to Home Screen.</p>
+        <button id="sign-out" class="secondary" type="button">Sign out</button>
+      </div>
+      <p id="settings-message" class="message" role="status"></p>
+    </dialog>
+    <script type="module" src="/src/app/main.js"></script>
+  </body>
+</html>

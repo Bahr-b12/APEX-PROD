@@ -21,6 +21,8 @@ const icons = {
   mute: '<path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 6 6m0-6-6 6"/>',
   horn: '<path d="M3 10v4h3l8 5V5L6 10H3Z"/><path d="M18 8.5c1 1 1.5 2.2 1.5 3.5s-.5 2.5-1.5 3.5"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
+  sliders: '<path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/>',
+  cube: '<path d="m12 2.8 8 4.6v9.2l-8 4.6-8-4.6V7.4Z"/><path d="m4 7.4 8 4.6 8-4.6M12 12v9.2"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
 };
 
