@@ -30,6 +30,7 @@ flowchart LR
 | [`src/lane-assist.js`](../src/lane-assist.js) | Lane selection and look-ahead steering correction |
 | [`src/themes.js`](../src/themes.js) | Track theme presets: sky, fog, lighting, terrain, road, and scenery colors |
 | [`build.html`](../build.html), [`src/build.js`](../src/build.js), and [`src/build.css`](../src/build.css) | Hardware build guide: parts, wiring and power diagrams, pin map, and MQTT messages |
+| [`3d.html`](../3d.html) and [`src/anatomy/`](../src/anatomy) | 3D guide to the real car: model, part explanations and wiring, and a stand-in for the control chain |
 
 ## Command lifecycle
 

@@ -18,6 +18,12 @@ APEX Drive runs the vehicle, the canyon circuit, and the control dashboard in yo
 - **Hardware build guide.** The **Build the car** page lists every part of the physical car, its role, the wiring and power diagrams, and how each simulator feature works on hardware.
 - **Optional OpenRouter interpretation.** Common commands work without an API key. OpenRouter’s free router can classify unfamiliar phrasing when you add a key.
 
+## Drive the real car
+
+**`3d.html`** is a 3D guide to the physical car: take it apart, trace every wire, drive a model that follows the car's own rules, and read how each part works. Its text and wiring data are in [`src/anatomy/parts.js`](src/anatomy/parts.js).
+
+**`app.html`** is the phone app for the physical car: an installable web app that drives an Arduino with an L293D motor shield through Supabase Realtime and an ESP Wi-Fi board. [Set up the real car](docs/real-car.md)
+
 ## Quick start
 
 Use **Node.js 22.12 or newer** and a WebGL-capable browser. Use Chrome for the microphone, or use typed commands and keyboard or touch controls.

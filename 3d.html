@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#171716" />
+    <meta name="description" content="Take the real APEX car apart in 3D. See what every part does, how it is wired, and how a tap on the phone becomes a turning wheel." />
+    <title>Inside the Car | Apex Drive</title>
+    <link rel="icon" type="image/svg+xml" href="/apex.svg" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="./" aria-label="Apex Drive home">
+          <img src="/apex.svg" alt="" width="37" height="37" />
+          <span>APEX<span class="brand-accent">DRIVE</span></span>
+        </a>
+        <div class="header-divider"></div>
+        <nav class="site-nav" aria-label="Pages">
+          <a href="./"><i data-icon="wheel"></i> Simulator</a>
+          <a href="./3d.html" aria-current="page"><i data-icon="cube"></i> Inside the car</a>
+          <a href="./build.html"><i data-icon="chip"></i> Build the car</a>
+          <a href="./app.html"><i data-icon="gauge"></i> Drive the car</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="lab" id="lab" aria-label="3D model of the car">
+        <div class="stage" id="stage">
+          <canvas id="canvas" aria-label="The car in 3D. Drag to turn it, scroll or pinch to zoom, and tap a part to learn about it."></canvas>
+          <div id="pins" class="pins"></div>
+          <div>
+            <h1>Inside the car</h1>
+            <div class="modes" role="group" aria-label="What to look at">
+              <button type="button" data-mode="parts" aria-pressed="true">Parts</button>
+              <button type="button" data-mode="drive" aria-pressed="false">Drive</button>
+              <button type="button" data-mode="wires" aria-pressed="false">Wires</button>
+              <button type="button" data-mode="sensors" aria-pressed="false">Sensors</button>
+            </div>
+          </div>
+          <div class="stage-bottom">
+            <label class="apart" id="apart-control"><span>Together</span><input id="apart" type="range" min="0" max="100" value="0" aria-label="Take the car apart" /><span>Apart</span></label>
+            <button id="open-side" class="pill" type="button" data-open>Parts list</button>
+            <a class="pill" href="#guide">Read the guide</a>
+            <button id="home" class="round" type="button" aria-label="Show the whole car" title="Show the whole car"><i data-icon="reset"></i></button>
+            <button id="fullscreen" class="round" type="button" aria-label="Full screen" title="Full screen" hidden><i data-icon="expand"></i></button>
+          </div>
+          <p id="loading" class="loading" role="status">Putting the car together…</p>
+          <p id="graphics-error" class="loading" role="alert" hidden>This browser can’t show 3D. The written guide below still works.</p>
+        </div>
+        <aside class="side" id="side" aria-label="Details" hidden></aside>
+      </section>
+
+      <div class="manual" id="guide">
+        <section aria-labelledby="path-title">
+          <h2 id="path-title">From your thumb to the wheels</h2>
+          <p class="intro">What happens each time you push the throttle. Pick a step to see it on the car.</p>
+          <ol class="path" id="path"></ol>
+        </section>
+
+        <section aria-labelledby="stops-title">
+          <h2 id="stops-title">How it stops</h2>
+          <p class="intro">The car can stop itself at three separate points, so one failure doesn’t leave it running.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th scope="col">What goes wrong</th><th scope="col">What stops the car</th><th scope="col">How fast</th><th scope="col">See it</th></tr></thead>
+            <tbody>
+              <tr><td>You let go, press Stop or leave the app</td><td>The app sends a stop</td><td>About 0.2 s</td><td><button class="link" type="button" data-try="stop">Drive it</button></td></tr>
+              <tr><td>Your phone loses signal or its battery dies</td><td>The Wi-Fi board notices the silence</td><td>About 0.6 s</td><td><button class="link" type="button" data-try="phone">Cut the phone</button></td></tr>
+              <tr><td>The Wi-Fi board fails or the yellow wire falls out</td><td>The Arduino brakes by itself</td><td>Within 0.4 s</td><td><button class="link" type="button" data-try="wire">Pull the wire</button></td></tr>
+            </tbody>
+          </table></div>
+          <p class="note">These timings come from tests with an emulated Arduino and a stand-in for the car. If the Arduino itself or the motor shield fails, use the power switch.</p>
+        </section>
+
+        <section aria-labelledby="wires-title">
+          <h2 id="wires-title">Every wire</h2>
+          <p class="intro">Pick a wire to find it on the car.</p>
+          <div id="wire-tables" class="wire-tables"></div>
+          <p class="note">The sensors’ four signal wires go to A0, A1, A3 and A4. Which one goes where hasn’t been traced yet, so check before writing code for them.</p>
+        </section>
+
+        <section class="columns" aria-label="Using the car">
+          <div>
+            <h2>Start the car</h2>
+            <ol class="plain">
+              <li>Lift the wheels off the ground, or put the car somewhere open.</li>
+              <li>Power the Wi-Fi board from a phone charger or a power bank.</li>
+              <li>Power the Arduino by USB. Then press the switch to I.</li>
+              <li>Wait about 30 seconds, open <a href="./app.html">the app</a> and sign in.</li>
+              <li>When it says “Ready to drive”, try Stop before anything else.</li>
+            </ol>
+          </div>
+          <div>
+            <h2>If something is wrong</h2>
+            <dl class="fixes">
+              <dt>“Car is offline”</dt><dd>Check the Wi-Fi board’s power, and that its saved Wi-Fi network is in range.</dd>
+              <dt>“Arduino isn’t answering”</dt><dd>Check the orange wire on A2, the resistors, and the ground wires.</dd>
+              <dt>The motors hum but don’t turn</dt><dd>Raise the power limit in the app, or charge the batteries.</dd>
+              <dt>The app says ready, but nothing moves</dt><dd>Check the power switch and the batteries.</dd>
+              <dt>The car drifts to one side</dt><dd>Adjust Straight-line trim in car settings.</dd>
+            </dl>
+          </div>
+        </section>
+
+        <section aria-labelledby="next-title">
+          <h2 id="next-title">Ready for more</h2>
+          <p class="intro">These need new code, new parts or both. None of them works today.</p>
+          <ul class="next">
+            <li><strong>Stop before hitting things</strong><span>The sensors are already fitted. It needs their pins traced and new Arduino code.</span></li>
+            <li><strong>Drive without cables</strong><span>Needs a small power bank for the Wi-Fi board. It fits on the right side plate.</span></li>
+            <li><strong>Show real speed</strong><span>Needs a slotted disc and a speed sensor on a wheel. Until then the app shows motor power.</span></li>
+            <li><strong>Sound the horn</strong><span>Needs a small buzzer on a free pin. The app’s button is already there.</span></li>
+          </ul>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <p>Developed by <a href="https://www.linkedin.com/in/abdallah-behairy" target="_blank" rel="noopener noreferrer">Abdallah Behairy</a></p>
+    </footer>
+    <script type="module" src="/src/anatomy/main.js"></script>
+  </body>
+</html>
